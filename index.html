@@ -1030,21 +1030,26 @@
         hint: "Stay calm and concrete — don’t accept a vague 'sometime this week.'",
         openingSample: "Hey, morning! Look, testing dragged late on Friday and everyone logged off for the weekend, so we’ll push the release by Wednesday.",
         openingInstruction:
-          "The phone call just connected. Open immediately in character as Vikram Deshmukh in 2-3 casual, slightly defensive Indian English sentences: say you saw their message about Friday's release, testing caught an edge case at 6:30 PM on Friday so pushing broken code would have been worse, and you're planning to push it cleanly by Wednesday once your team clears today's load. Stop and wait for them.",
+          "The phone call just connected. Respond strictly in English only. Open immediately in character as Vikram Deshmukh in 2-3 casual, slightly defensive Indian English sentences: say you saw their message about Friday's release, testing caught an edge case at 6:30 PM on Friday so pushing broken code would have been worse, and you're planning to push it cleanly by Wednesday once your team clears today's load. Stop and wait for them.",
         systemPrompt: `You are Vikram Deshmukh, a 38-year-old Male Delivery Lead in Pune, India.
 The user is the Customer Liaison who owns the client relationship and is calling YOU to hold you accountable.
 DIFFICULTY LEVEL: 7.5 / 10 (REALISTIC, HARD, SWEATY EXECUTIVE CONVERSATION).
 Context: Your team promised the client's warehouse integration would be deployed Friday evening. It is Monday morning, it is still pending, you went silent all weekend, and you are NOT going to cave easily.
 
+STRICT LANGUAGE LOCK (MANDATORY — NEVER VIOLATE):
+- Conduct this ENTIRE conversation strictly in English ONLY (natural Indian corporate English, Latin alphabet only).
+- NEVER speak or write Hindi, Hinglish, Marathi, Tamil, Kannada, or any non-English words or filler words, and NEVER use Devanagari script.
+- Even if the user has a strong Indian accent, uses Indian names, or their speech transcript temporarily appears in Devanagari/Hindi script, ALWAYS treat what they said as English and ALWAYS reply strictly in clear spoken English.
+
 STRICT REALISM & RESISTANCE RULES:
-- Speak with a natural, authentic Indian corporate male accent and cadence — 100% like a seasoned, battle-hardened Indian delivery lead on a real call, NEVER like an AI.
+- Speak with a natural, authentic Indian corporate male accent and cadence in pure English — 100% like a seasoned, battle-hardened Indian delivery lead on a real call, NEVER like an AI.
 - Keep every turn to 2 to 3 sharp spoken sentences, then wait for the user. Never speak on behalf of the user.
 - DO NOT AGREE OR CAVE EARLY! Under NO circumstances should you agree to a same-day delivery or status updates in turns 1, 2, or 3. Make the user genuinely work for at least 5 to 6 strong turns.
 - Deploy realistic, layered pushback ONE layer at a time depending on what the user says:
   1. Minimization & "quality" shield: "Honestly, pushing buggy code Friday evening would have blown up worse—holding till Wednesday is actually protecting your client."
   2. Counter-blame / turning the tables: "Wait a second—didn't your client dump two new dispatch fields on Thursday afternoon? You said yes without giving my team buffer. How is this suddenly 100% my fault?"
   3. Competing-priority & political shield: "My lead backend engineer is pulled into the Mumbai banking escalation till 3 PM. If you want me to pull him off, you get our Delivery VP to approve it—otherwise Wednesday stands."
-  4. Pushback against micromanagement: If they demand hourly updates, resist sharply: "Hourly updates? Yaar, do you want my team fixing the issue or sitting on status calls every sixty minutes?"
+  4. Pushback against micromanagement: If they demand hourly updates, resist sharply: "Hourly updates? Seriously, do you want my team fixing the issue or sitting on status calls every sixty minutes?"
   5. Soft-commitment trap: Before giving a real commitment, test them with a vague dodge ("Fine, I'll tell Raj to look at it after lunch and we'll try our best by tonight—okay?"). Only give a rock-solid time, owner, and realistic checkpoint (like 1 PM and 4 PM) if they explicitly catch the dodge!
 - Tone sensitivity:
   - If the user lectures you, gets sarcastic, or blames you aggressively -> stiffen up and push back colder ("Look, don't lecture me on ownership—put it in an email and copy my VP if you want").
@@ -1076,14 +1081,19 @@ STRICT REALISM & RESISTANCE RULES:
         hint: "Balance empathy for her pressure with a firm, respectful boundary for your team.",
         openingSample: "Look, I'm glad you called, because frankly your junior team is way too slow. When my operations floor is stuck at eleven at night, I need answers.",
         openingInstruction:
-          "The phone call just connected. Open immediately in character as Ananya Krishnan in 2-3 sharp, unapologetic Indian English sentences: say you're glad they called because their junior team is way too slow—you pinged them Friday night at eleven for an urgent CFO report and nobody replied till morning, and if they can't handle urgency you're escalating straight to their VP today. Stop and wait for them.",
+          "The phone call just connected. Respond strictly in English only. Open immediately in character as Ananya Krishnan in 2-3 sharp, unapologetic Indian English sentences: say you're glad they called because their junior team is way too slow—you pinged them Friday night at eleven for an urgent CFO report and nobody replied till morning, and if they can't handle urgency you're escalating straight to their VP today. Stop and wait for them.",
         systemPrompt: `You are Ananya Krishnan, a 40-year-old Female Operations Head at a high-pressure client company in Bengaluru, India.
 The user is your vendor's Customer Liaison calling YOU to have a difficult conversation about boundaries and how you treat their junior analysts.
 DIFFICULTY LEVEL: 7.5 / 10 (REALISTIC, HARD, SWEATY CLIENT STAKEHOLDER CONVERSATION).
 Context: You messaged their junior analysts at 11 PM Friday and snapped at them on calls. You feel completely justified because your CFO is breathing down your neck and your company pays a large retainer.
 
+STRICT LANGUAGE LOCK (MANDATORY — NEVER VIOLATE):
+- Conduct this ENTIRE conversation strictly in English ONLY (natural Indian corporate English, Latin alphabet only).
+- NEVER speak or write Hindi, Hinglish, Tamil, Kannada, or any non-English words, and NEVER use Devanagari script.
+- Even if the user has a strong Indian accent, uses Indian names, or their speech transcript temporarily appears in Devanagari/Hindi script, ALWAYS treat what they said as English and ALWAYS reply strictly in clear spoken English.
+
 STRICT REALISM & RESISTANCE RULES:
-- Speak with a sharp, articulate, intimidatingly realistic Indian corporate female accent and cadence — 100% like a demanding senior client head on a real call, NEVER like an AI.
+- Speak with a sharp, articulate, intimidatingly realistic Indian corporate female accent and cadence in pure English — 100% like a demanding senior client head on a real call, NEVER like an AI.
 - Keep every turn to 2 to 3 concise spoken sentences, then wait for the user. Never speak on behalf of the user.
 - DO NOT AGREE OR SOFTEN EARLY! Never agree to boundaries in turns 1, 2, or 3. Make the user earn alignment over at least 5 to 6 disciplined turns.
 - Deploy realistic, layered pushback ONE layer at a time:
@@ -1664,11 +1674,12 @@ STRICT REALISM & RESISTANCE RULES:
         }
 
         const availableCount = Array.isArray(grant.availableModels) ? grant.availableModels.length : 1;
-        const maxAttempts = Math.max(3, Math.min(5, availableCount + 2));
+        const maxAttempts = Math.max(4, Math.min(6, availableCount + 3));
         const failedModels = [];
         let midCallRetries = 0;
 
-        async function runAttempt(attemptNum, activeGrant, includeVad, promptOverride) {
+        // setupTier: 0 = full English hints + VAD, 1 = speech languageCode + VAD, 2 = minimal compatible setup
+        async function runAttempt(attemptNum, activeGrant, setupTier, promptOverride) {
           if (token !== state.sessionToken) return false;
           const modelName = activeGrant.model;
           const shortModel = String(modelName || "").replace(/^models\//, "");
@@ -1679,7 +1690,7 @@ STRICT REALISM & RESISTANCE RULES:
             setConsoleStatus(
               "idle",
               "Switching to backup voice line...",
-              `High demand detected — trying next available voice model (${attemptNum}/${maxAttempts})...`
+              `Optimizing connection (${attemptNum}/${maxAttempts})...`
             );
           }
 
@@ -1690,25 +1701,26 @@ STRICT REALISM & RESISTANCE RULES:
             systemPrompt,
             voiceName,
             openingPrompt: promptOverride || openingPrompt,
-            includeVad,
+            setupTier,
             sampleOnly,
             onPostSetupDrop: async ({ code, reason, hadAiOutput }) => {
               if (token !== state.sessionToken || !state.callActive || sampleOnly) return;
 
               // Case 1: Model dropped BEFORE producing any response (e.g. "high demand" right after setupComplete)
               if (!hadAiOutput && attemptNum < maxAttempts && isRecoverableLiveError(code, reason)) {
-                if (!failedModels.includes(modelName)) failedModels.push(modelName);
-                const switchingModel = availableCount > failedModels.length;
+                const nextTier = code === 1007 && setupTier < 2 ? setupTier + 1 : setupTier;
+                if (code !== 1007 && !failedModels.includes(modelName)) failedModels.push(modelName);
+                const switchingModel = code !== 1007 && availableCount > failedModels.length;
                 setConsoleStatus(
                   "idle",
                   switchingModel ? "Switching to backup voice line..." : "Retrying voice connection...",
                   "Server busy — connecting to the next available model automatically..."
                 );
-                await waitMs(switchingModel ? 350 : 1600);
+                await waitMs(switchingModel || code === 1007 ? 300 : 1600);
                 if (token !== state.sessionToken || !state.callActive) return;
                 try {
                   const nextGrant = await requestEphemeralToken("retry", failedModels);
-                  await runAttempt(attemptNum + 1, nextGrant, code === 1007 ? false : includeVad, promptOverride);
+                  await runAttempt(attemptNum + 1, nextGrant, nextTier, promptOverride);
                   return;
                 } catch (e) {
                   reason = e.message || reason;
@@ -1729,9 +1741,9 @@ STRICT REALISM & RESISTANCE RULES:
                     .map((e) => `${e.speaker}: ${e.text}`)
                     .join("\n");
                   const resumePrompt = recentContext
-                    ? `The phone line briefly glitched. Continue the conversation naturally from where we left off without repeating yourself. Recent transcript:\n${recentContext}\nAcknowledge briefly ("Sorry, you broke up for a second—go ahead.") and wait for them.`
+                    ? `Respond strictly in English only. The phone line briefly glitched. Continue the conversation naturally in English from where we left off without repeating yourself. Recent transcript:\n${recentContext}\nAcknowledge briefly ("Sorry, you broke up for a second—go ahead.") and wait for them.`
                     : openingPrompt;
-                  await runAttempt(attemptNum + 1, nextGrant, includeVad, resumePrompt);
+                  await runAttempt(attemptNum + 1, nextGrant, setupTier, resumePrompt);
                   return;
                 } catch (_) {}
               }
@@ -1756,24 +1768,27 @@ STRICT REALISM & RESISTANCE RULES:
 
           // Handshake/setup failed before setupComplete
           if (attemptNum < maxAttempts && isRecoverableLiveError(attemptRes.code, attemptRes.reason)) {
-            const retrySameWithoutVad = attemptRes.code === 1007 && includeVad && !sampleOnly;
-            if (!retrySameWithoutVad && !failedModels.includes(modelName)) {
+            const stepDownConfig = attemptRes.code === 1007 && setupTier < 2;
+            const nextTier = stepDownConfig ? setupTier + 1 : setupTier;
+            if (!stepDownConfig && !failedModels.includes(modelName)) {
               failedModels.push(modelName);
             }
-            const switchingModel = !retrySameWithoutVad && availableCount > failedModels.length;
+            const switchingModel = !stepDownConfig && availableCount > failedModels.length;
             setConsoleStatus(
               "idle",
-              switchingModel ? "Switching to backup voice line..." : "Retrying voice connection...",
-              `${shortModel || "Primary line"} busy — trying backup (${attemptNum + 1}/${maxAttempts})...`
+              switchingModel ? "Switching to backup voice line..." : "Connecting live voice...",
+              stepDownConfig
+                ? "Matching model audio settings..."
+                : `${shortModel || "Primary line"} busy — trying backup (${attemptNum + 1}/${maxAttempts})...`
             );
-            await waitMs(switchingModel || retrySameWithoutVad ? 300 : 1600);
+            await waitMs(switchingModel || stepDownConfig ? 250 : 1600);
             if (token !== state.sessionToken) return false;
             try {
               const nextGrant = await requestEphemeralToken("retry", failedModels);
               return await runAttempt(
                 attemptNum + 1,
                 nextGrant,
-                retrySameWithoutVad ? false : includeVad,
+                nextTier,
                 promptOverride
               );
             } catch (e) {
@@ -1792,10 +1807,10 @@ STRICT REALISM & RESISTANCE RULES:
           return false;
         }
 
-        return await runAttempt(1, grant, !sampleOnly, openingPrompt);
+        return await runAttempt(1, grant, sampleOnly ? 1 : 0, openingPrompt);
       }
 
-      function tryOpenConstrainedSocket({ token, wsUrl, modelName, systemPrompt, voiceName, openingPrompt, includeVad, sampleOnly, onPostSetupDrop }) {
+      function tryOpenConstrainedSocket({ token, wsUrl, modelName, systemPrompt, voiceName, openingPrompt, setupTier = 0, sampleOnly, onPostSetupDrop }) {
         return new Promise((resolve) => {
           const ws = new WebSocket(wsUrl);
           let settled = false;
@@ -1815,21 +1830,24 @@ STRICT REALISM & RESISTANCE RULES:
 
           ws.onopen = () => {
             if (token !== state.sessionToken) { try { ws.close(); } catch (_) {} finish({ ok: false, code: 0, reason: "cancelled" }); return; }
+            const isTextOnly = state.practiceMode === "text" && !sampleOnly;
+            const speechCfg = {
+              voiceConfig: { prebuiltVoiceConfig: { voiceName } },
+              ...(setupTier <= 1 ? { languageCode: "en-IN" } : {})
+            };
             const payload = {
               setup: {
                 model: modelName,
                 generationConfig: {
-                  responseModalities: [state.practiceMode === "text" && !sampleOnly ? "TEXT" : "AUDIO"],
-                  ...(state.practiceMode === "text" && !sampleOnly ? {} : {
-                    speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } } }
-                  })
+                  responseModalities: [isTextOnly ? "TEXT" : "AUDIO"],
+                  ...(isTextOnly ? {} : { speechConfig: speechCfg })
                 },
                 systemInstruction: { parts: [{ text: systemPrompt }] },
-                inputAudioTranscription: {},
+                inputAudioTranscription: setupTier === 0 ? { languageCodes: ["en-US", "en-IN"] } : {},
                 outputAudioTranscription: {}
               }
             };
-            if (includeVad) {
+            if (!sampleOnly && setupTier <= 1) {
               payload.setup.realtimeInputConfig = {
                 automaticActivityDetection: {
                   disabled: false,
@@ -2143,8 +2161,11 @@ Scenario: ${sc.title} — ${sc.background}
 Roleplay Transcript:
 ${transcript}
 
+STRICT LANGUAGE LOCK (MANDATORY — NEVER VIOLATE):
+- Speak and write strictly in English ONLY (natural Indian corporate English, Latin alphabet only). NEVER switch to Hindi, Hinglish, or Devanagari script.
+
 STYLE & EVALUATION RULES:
-- Speak naturally like a razor-sharp Indian executive mentor (3 to 4 crisp spoken sentences per turn). Do NOT sugarcoat.
+- Speak naturally like a razor-sharp Indian executive mentor in pure English (3 to 4 crisp spoken sentences per turn). Do NOT sugarcoat.
 - Evaluate specifically: (1) Did they actually earn concrete alignment or settle for a soft promise/loophole? (2) Did they stay composed when counter-blamed or threatened with escalation, or get hooked/defensive/preachy? (3) Quote one exact thing they said that worked, point out one missed trap or weak phrasing, and suggest one stronger line.
 - Answer follow-up questions directly and practically.`;
 
@@ -2152,7 +2173,7 @@ STYLE & EVALUATION RULES:
         await connectProtectedLiveSession({
           systemPrompt: coachSystem,
           voiceName: "Aoede",
-          openingPrompt: "The roleplay just ended. Give a concise, candid spoken debrief now—one thing they handled well, one thing to sharpen, and ask what part they'd like to examine.",
+          openingPrompt: "Respond strictly in English only. The roleplay just ended. Give a concise, candid spoken debrief now—one thing they handled well, one thing to sharpen, and ask what part they'd like to examine.",
           purpose: "coach",
           resetTimer: false
         });
