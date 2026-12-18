@@ -1276,7 +1276,7 @@ STRICT REALISM & RESISTANCE RULES:
       // =======================================================================
       // SERVER EPHEMERAL TOKEN REQUEST (Master API Key NEVER Touches Browser!)
       // =======================================================================
-      async function requestEphemeralToken(purpose = "roleplay") {
+      async function requestEphemeralToken(purpose = "roleplay", excludeModels = []) {
         const res = await fetch("/api/live-token", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -1285,7 +1285,8 @@ STRICT REALISM & RESISTANCE RULES:
             email: state.visitorEmail,
             accessCode: state.accessCode,
             scenario: sc.id,
-            purpose
+            purpose,
+            excludeModels
           })
         });
         const data = await res.json().catch(() => ({}));
@@ -1609,6 +1610,23 @@ STRICT REALISM & RESISTANCE RULES:
         }, 180);
       }
 
+      function isRecoverableLiveError(code, reason) {
+        const r = String(reason || "").toLowerCase();
+        return (
+          code === 0 ||
+          code === 1006 ||
+          code === 1007 ||
+          code === 1008 ||
+          code === 1011 ||
+          code === 1013 ||
+          /high demand|overload|unavailable|try again|capacity|rate|quota|exhausted|not found|unsupported|timeout|internal|rejected|spike/i.test(r)
+        );
+      }
+
+      function waitMs(ms) {
+        return new Promise((resolve) => setTimeout(resolve, ms));
+      }
+
       async function connectProtectedLiveSession({ systemPrompt, voiceName, openingPrompt, purpose = "roleplay", sampleOnly = false, resetTimer = true }) {
         const token = ++state.sessionToken;
         closeLiveSocket();
@@ -1619,7 +1637,7 @@ STRICT REALISM & RESISTANCE RULES:
 
         let grant;
         try {
-          grant = await requestEphemeralToken(purpose);
+          grant = await requestEphemeralToken(purpose, []);
         } catch (err) {
           state.callActive = false;
           if (err.code === "INVALID_CODE" || err.code === "INVALID_EMAIL") {
@@ -1645,54 +1663,143 @@ STRICT REALISM & RESISTANCE RULES:
           timerPillEl.textContent = formatClock(state.sessionEndsAt - Date.now());
         }
 
-        setConsoleStatus("idle", "Connecting live voice...", `Connected securely via ephemeral token.`);
+        const availableCount = Array.isArray(grant.availableModels) ? grant.availableModels.length : 1;
+        const maxAttempts = Math.max(3, Math.min(5, availableCount + 2));
+        const failedModels = [];
+        let midCallRetries = 0;
 
-        // Try with configured thinking-pause VAD first; if rejected (1007), retry clean setup
-        let res = await tryOpenConstrainedSocket({
-          token,
-          wsUrl: grant.wsUrl,
-          modelName: grant.model,
-          systemPrompt,
-          voiceName,
-          openingPrompt,
-          includeVad: !sampleOnly,
-          sampleOnly
-        });
+        async function runAttempt(attemptNum, activeGrant, includeVad, promptOverride) {
+          if (token !== state.sessionToken) return false;
+          const modelName = activeGrant.model;
+          const shortModel = String(modelName || "").replace(/^models\//, "");
 
-        if (token !== state.sessionToken) return false;
-
-        if (!res.ok && res.code === 1007 && !sampleOnly) {
-          // Single-use token was spent on 1007 -> request a fresh non-counted retry token
-          try {
-            const retryGrant = await requestEphemeralToken("retry");
-            res = await tryOpenConstrainedSocket({
-              token,
-              wsUrl: retryGrant.wsUrl,
-              modelName: retryGrant.model,
-              systemPrompt,
-              voiceName,
-              openingPrompt,
-              includeVad: false,
-              sampleOnly
-            });
-          } catch (e) {
-            res = { ok: false, reason: e.message };
+          if (attemptNum === 1) {
+            setConsoleStatus("idle", "Connecting live voice...", "Connected securely via ephemeral token.");
+          } else {
+            setConsoleStatus(
+              "idle",
+              "Switching to backup voice line...",
+              `High demand detected — trying next available voice model (${attemptNum}/${maxAttempts})...`
+            );
           }
-        }
 
-        if (!res.ok && token === state.sessionToken) {
-          state.callActive = false;
-          setConsoleStatus("idle", "Connection failed", res.reason || "Please try again.");
-          appendNotice(`Live connection failed: ${res.reason || "please try again."}`, true);
+          const attemptRes = await tryOpenConstrainedSocket({
+            token,
+            wsUrl: activeGrant.wsUrl,
+            modelName,
+            systemPrompt,
+            voiceName,
+            openingPrompt: promptOverride || openingPrompt,
+            includeVad,
+            sampleOnly,
+            onPostSetupDrop: async ({ code, reason, hadAiOutput }) => {
+              if (token !== state.sessionToken || !state.callActive || sampleOnly) return;
+
+              // Case 1: Model dropped BEFORE producing any response (e.g. "high demand" right after setupComplete)
+              if (!hadAiOutput && attemptNum < maxAttempts && isRecoverableLiveError(code, reason)) {
+                if (!failedModels.includes(modelName)) failedModels.push(modelName);
+                const switchingModel = availableCount > failedModels.length;
+                setConsoleStatus(
+                  "idle",
+                  switchingModel ? "Switching to backup voice line..." : "Retrying voice connection...",
+                  "Server busy — connecting to the next available model automatically..."
+                );
+                await waitMs(switchingModel ? 350 : 1600);
+                if (token !== state.sessionToken || !state.callActive) return;
+                try {
+                  const nextGrant = await requestEphemeralToken("retry", failedModels);
+                  await runAttempt(attemptNum + 1, nextGrant, code === 1007 ? false : includeVad, promptOverride);
+                  return;
+                } catch (e) {
+                  reason = e.message || reason;
+                }
+              }
+
+              // Case 2: Mid-conversation transient spike — recover once with recent context
+              if (hadAiOutput && midCallRetries < 1 && isRecoverableLiveError(code, reason)) {
+                midCallRetries += 1;
+                if (!failedModels.includes(modelName)) failedModels.push(modelName);
+                setConsoleStatus("idle", "Reconnecting voice...", "Brief server hiccup — resuming your conversation...");
+                await waitMs(900);
+                if (token !== state.sessionToken || !state.callActive) return;
+                try {
+                  const nextGrant = await requestEphemeralToken("retry", failedModels);
+                  const recentContext = state.transcriptLog
+                    .slice(-4)
+                    .map((e) => `${e.speaker}: ${e.text}`)
+                    .join("\n");
+                  const resumePrompt = recentContext
+                    ? `The phone line briefly glitched. Continue the conversation naturally from where we left off without repeating yourself. Recent transcript:\n${recentContext}\nAcknowledge briefly ("Sorry, you broke up for a second—go ahead.") and wait for them.`
+                    : openingPrompt;
+                  await runAttempt(attemptNum + 1, nextGrant, includeVad, resumePrompt);
+                  return;
+                } catch (_) {}
+              }
+
+              // Exhausted retries — show friendly actionable status
+              state.ws = null;
+              state.setupDone = false;
+              state.aiTurnActive = false;
+              state.callActive = false;
+              const friendly = /high demand|overload|spike|unavailable/i.test(String(reason || ""))
+                ? "Google’s voice servers are momentarily busy. Click Try again in a few seconds, or switch to Text only."
+                : (reason || "Click Try again to reconnect.");
+              setConsoleStatus("idle", "Session closed", friendly);
+              if (/high demand|overload|spike/i.test(String(reason || ""))) {
+                appendNotice("Google’s voice line hit a brief traffic spike across backup models. Tap Try again in a few seconds.", true);
+              }
+            }
+          });
+
+          if (token !== state.sessionToken) return false;
+          if (attemptRes.ok) return true;
+
+          // Handshake/setup failed before setupComplete
+          if (attemptNum < maxAttempts && isRecoverableLiveError(attemptRes.code, attemptRes.reason)) {
+            const retrySameWithoutVad = attemptRes.code === 1007 && includeVad && !sampleOnly;
+            if (!retrySameWithoutVad && !failedModels.includes(modelName)) {
+              failedModels.push(modelName);
+            }
+            const switchingModel = !retrySameWithoutVad && availableCount > failedModels.length;
+            setConsoleStatus(
+              "idle",
+              switchingModel ? "Switching to backup voice line..." : "Retrying voice connection...",
+              `${shortModel || "Primary line"} busy — trying backup (${attemptNum + 1}/${maxAttempts})...`
+            );
+            await waitMs(switchingModel || retrySameWithoutVad ? 300 : 1600);
+            if (token !== state.sessionToken) return false;
+            try {
+              const nextGrant = await requestEphemeralToken("retry", failedModels);
+              return await runAttempt(
+                attemptNum + 1,
+                nextGrant,
+                retrySameWithoutVad ? false : includeVad,
+                promptOverride
+              );
+            } catch (e) {
+              attemptRes.reason = e.message;
+            }
+          }
+
+          if (token === state.sessionToken) {
+            state.callActive = false;
+            const friendly = /high demand|overload|spike|unavailable/i.test(String(attemptRes.reason || ""))
+              ? "Google’s voice servers are momentarily busy. Please tap Try again in a few seconds."
+              : (attemptRes.reason || "Please try again.");
+            setConsoleStatus("idle", "Connection unavailable", friendly);
+            appendNotice(`Live connection unavailable: ${friendly}`, true);
+          }
           return false;
         }
-        return true;
+
+        return await runAttempt(1, grant, !sampleOnly, openingPrompt);
       }
 
-      function tryOpenConstrainedSocket({ token, wsUrl, modelName, systemPrompt, voiceName, openingPrompt, includeVad, sampleOnly }) {
+      function tryOpenConstrainedSocket({ token, wsUrl, modelName, systemPrompt, voiceName, openingPrompt, includeVad, sampleOnly, onPostSetupDrop }) {
         return new Promise((resolve) => {
           const ws = new WebSocket(wsUrl);
           let settled = false;
+          let hadAiOutput = false;
 
           const finish = (obj) => {
             if (settled) return;
@@ -1704,7 +1811,7 @@ STRICT REALISM & RESISTANCE RULES:
           const timer = setTimeout(() => {
             try { ws.close(); } catch (_) {}
             finish({ ok: false, code: 0, reason: "Handshake timeout" });
-          }, 5000);
+          }, 6000);
 
           ws.onopen = () => {
             if (token !== state.sessionToken) { try { ws.close(); } catch (_) {} finish({ ok: false, code: 0, reason: "cancelled" }); return; }
@@ -1778,6 +1885,7 @@ STRICT REALISM & RESISTANCE RULES:
             }
 
             if (srv.modelTurn?.parts) {
+              hadAiOutput = true;
               state.aiTurnActive = true;
               state.aiTurnLastActivityAt = Date.now();
               state.flushPausedUntil = 0;
@@ -1795,6 +1903,7 @@ STRICT REALISM & RESISTANCE RULES:
             }
 
             if (srv.outputTranscription?.text && !sampleOnly) {
+              hadAiOutput = true;
               state.aiTurnLastActivityAt = Date.now();
               state.flushPausedUntil = 0;
               state.currentUserRow = null;
@@ -1830,8 +1939,12 @@ STRICT REALISM & RESISTANCE RULES:
               state.ws = null;
               state.setupDone = false;
               state.aiTurnActive = false;
-              state.callActive = false;
-              setConsoleStatus("idle", "Session closed", ev.reason || "Click Try again to reconnect.");
+              if (typeof onPostSetupDrop === "function") {
+                onPostSetupDrop({ code: ev.code, reason: ev.reason, hadAiOutput });
+              } else {
+                state.callActive = false;
+                setConsoleStatus("idle", "Session closed", ev.reason || "Click Try again to reconnect.");
+              }
             }
           };
         });
