@@ -1959,6 +1959,7 @@ STRICT REALISM & RESISTANCE RULES:
         let entry = state[refKey];
 
         if (!entry) {
+          if (!deltaText.trim()) return;
           const row = document.createElement("div");
           row.className = `msg-row ${who}`;
 
@@ -1968,25 +1969,28 @@ STRICT REALISM & RESISTANCE RULES:
 
           const bubble = document.createElement("div");
           bubble.className = "bubble";
-          bubble.textContent = deltaText.trimStart();
+          const initialText = deltaText.trimStart();
+          bubble.textContent = initialText;
 
           row.appendChild(sender);
           row.appendChild(bubble);
           chatEl.appendChild(row);
 
-          const logObj = { speaker: senderLabel, role: who, text: deltaText.trimStart() };
+          const logObj = { speaker: senderLabel, role: who, text: initialText };
           state.transcriptLog.push(logObj);
           entry = { bubble, logObj };
           state[refKey] = entry;
         } else {
-          const needsSpace = entry.logObj.text && !entry.logObj.text.endsWith(" ") && !deltaText.startsWith(" ") && !/^[.,!?;:']/.test(deltaText);
-          entry.logObj.text += (needsSpace ? " " : "") + deltaText;
-          entry.bubble.textContent = entry.logObj.text;
+          // Gemini Live streams subword chunks that already carry leading spaces for new words.
+          // Never insert spaces mid-word; only add a space if a new sentence starts right after . ! ?
+          const needsSentenceSpace = /[.!?]$/.test(entry.logObj.text) && /^[A-Za-z0-9]/.test(deltaText);
+          entry.logObj.text = (entry.logObj.text + (needsSentenceSpace ? " " : "") + deltaText).replace(/\s{2,}/g, " ");
+          entry.bubble.textContent = entry.logObj.text.trimStart();
         }
 
         if (who === "bot" && state.mode === "roleplay") {
           byEl.textContent = sc.characterName;
-          statementEl.textContent = `“${entry.logObj.text}”`;
+          statementEl.textContent = `“${entry.logObj.text.trim()}”`;
         }
         chatEl.scrollTop = chatEl.scrollHeight;
       }
